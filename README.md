@@ -1,8 +1,20 @@
 # Control Centre
 
-A lightweight front door for the Van Finance business suite.
+The front door for the Van Finance business suite: the Marketing CRM and the main CRM side by side on one screen, plus shortcuts to everything else.
 
-Control Centre is intentionally navigation-only. It does not connect to Supabase, OneDrive, stock sync, posting flows, CRM business logic, or any other app internals.
+It does not connect to Supabase, OneDrive, stock sync, posting flows or any other app internals. Each CRM runs in its own half exactly as it does in its own tab.
+
+## Split screen
+
+- **Both CRMs** shows the two together, side by side or one above the other. Drag the bar between them to change the size; double-click it for half and half. **Swap over** changes which comes first. The browser remembers the choice.
+- **Full size** gives one CRM the whole screen without closing the other. **Own tab** opens it in a normal tab.
+- **Shortcuts** lists every page. CRM pages open in their half, everything else opens in a new tab.
+- On a phone the two CRMs take turns. Both stay open.
+- The CRMs open one after the other, because they share one small database.
+- Browsers keep a separate sign-in for a page shown inside another one, so each CRM asks for its sign-in once in here.
+- The lender autofill and Facebook helper extensions only run in a normal tab. Use **Own tab** for those jobs.
+
+"Control Centre" pressed inside a CRM sends the message `control-centre:shortcuts`, which shows the shortcuts and leaves both CRMs as they were.
 
 ## Local setup
 
