@@ -12,6 +12,7 @@ const apps: Record<AppKey, { name: string; url: string; icon: IconName }> = {
 };
 const keys: AppKey[] = ["marketing", "main"];
 const HOME_MESSAGE = "control-centre:shortcuts";
+const PORTAL_MESSAGE = "main-crm:portal";
 const SMALLEST = 24;
 
 /* ------------------------------------------------- What this browser remembers */
@@ -71,7 +72,7 @@ const sectionTemplate = (section: ShortcutSection) => `
 const halfTemplate = (key: AppKey) => `
   <section class="half" data-app="${key}" aria-label="${apps[key].name}">
     <header class="half__bar">
-      <span class="half__name">${icon(apps[key].icon)}${apps[key].name}</span>
+      <span class="half__name">${icon(apps[key].icon)}${apps[key].name}${key === "main" ? '<b class="waiting" role="status" hidden></b>' : ""}</span>
       <button type="button" class="tool" data-do="reload" data-app="${key}" title="Start ${apps[key].name} again">${icon("refresh")}<span>Reload</span></button>
       <a class="tool" href="${apps[key].url}" target="_blank" rel="noopener" title="Open ${apps[key].name} in its own tab">${icon("open")}<span>Own tab</span></a>
       <button type="button" class="tool" data-do="full" data-app="${key}"></button>
@@ -247,8 +248,23 @@ divider.addEventListener("keydown", (event) => {
 
 const trusted = new Set([location.origin, ...keys.map((key) => new URL(apps[key].url, location.href).origin)]);
 window.addEventListener("message", (event) => {
-  if (event.data?.type === HOME_MESSAGE && trusted.has(event.origin)) change({ screen: "shortcuts" });
+  if (!trusted.has(event.origin)) return;
+  if (event.data?.type === HOME_MESSAGE) change({ screen: "shortcuts" });
+  if (event.data?.type === PORTAL_MESSAGE && event.origin === new URL(apps.main.url, location.href).origin) showWaiting(event.data.action);
 });
+
+/** How many My Van Hub customers need a reply, shown beside the Main CRM's name and in this tab's title. */
+function showWaiting(value: unknown) {
+  const count = Number.isSafeInteger(value) ? Math.min(999, Math.max(0, value as number)) : 0;
+  const words = count === 1 ? "1 customer request" : `${count} customer requests`;
+  for (const badge of all<HTMLElement>(".waiting")) {
+    badge.hidden = !count;
+    badge.textContent = count ? words : "";
+  }
+  const phone = root.querySelector<HTMLElement>('.tab[data-phone="main"] span')!;
+  phone.textContent = count ? `Main CRM (${count})` : "Main CRM";
+  document.title = count ? `(${count}) Control Centre` : "Control Centre";
+}
 
 function insideItself() {
   if (window.parent === window) return false;

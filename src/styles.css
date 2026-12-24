@@ -131,6 +131,8 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 
 .half__name { display: flex; align-items: center; gap: 8px; margin-right: auto; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .half__name .icon { color: #8ea6ff; }
+.waiting { padding: 2px 9px; border-radius: 999px; background: #ffc857; color: #2b1c00; font-size: 12px; font-weight: 700; }
+.waiting[hidden] { display: none; }
 .tool { height: 28px; padding: 0 9px; border-radius: 8px; font-size: 12.5px; }
 .tool .icon { width: 16px; height: 16px; }
 
