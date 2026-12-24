@@ -1,440 +1,270 @@
 import "./styles.css";
+import { icon, type IconName } from "./icons";
+import { sections, urls, type Shortcut, type ShortcutSection } from "./shortcuts";
 
-type Shortcut = {
-  title: string;
-  description: string;
-  envKey: string;
-  fallback?: string;
-  initials: string;
-  tone: "blue" | "teal" | "green" | "gold" | "rose";
+type AppKey = "marketing" | "main";
+type Screen = "both" | "shortcuts";
+type Layout = "side" | "stacked";
+
+const apps: Record<AppKey, { name: string; url: string; icon: IconName }> = {
+  marketing: { name: "Marketing CRM", url: urls.marketingCrm, icon: "spark" },
+  main: { name: "Main CRM", url: urls.mainCrm, icon: "user" },
+};
+const keys: AppKey[] = ["marketing", "main"];
+const HOME_MESSAGE = "control-centre:shortcuts";
+const SMALLEST = 24;
+
+/* ------------------------------------------------- What this browser remembers */
+
+const store = {
+  get(name: string) {
+    try {
+      return localStorage.getItem(`control-centre:${name}`);
+    } catch {
+      return null;
+    }
+  },
+  set(name: string, value: string) {
+    try {
+      localStorage.setItem(`control-centre:${name}`, value);
+    } catch {
+      // Private windows may refuse. The page still works, it just will not remember.
+    }
+  },
 };
 
-type ShortcutSection = {
-  title: string;
-  description: string;
-  cards: Shortcut[];
+const limit = (value: number) => Math.min(100 - SMALLEST, Math.max(SMALLEST, value));
+
+const state = {
+  screen: (store.get("screen") === "shortcuts" ? "shortcuts" : "both") as Screen,
+  layout: (store.get("layout") === "stacked" ? "stacked" : "side") as Layout,
+  first: (store.get("first") === "main" ? "main" : "marketing") as AppKey,
+  size: limit(Number(store.get("size")) || 50),
+  full: null as AppKey | null,
+  // On a phone only one CRM fits, so this is the one being shown.
+  phone: (store.get("phone") === "main" ? "main" : "marketing") as AppKey,
 };
 
-const env = import.meta.env;
+/* ---------------------------------------------------------------- The page */
 
-const urls = {
-  mainCrm: env.VITE_MAIN_CRM_URL || "https://crm-roan-rho.vercel.app",
-  marketingCrm:
-    env.VITE_MARKETING_CRM_URL || "https://marketing-crm-six.vercel.app",
-  workDocumentsHub:
-    env.VITE_WORK_DOCUMENTS_HUB_URL || "https://work-documents-hub.vercel.app",
-  imageSuite: env.VITE_IMAGE_SUITE_URL || "https://vehicle-image-suite.vercel.app",
-  controlCentre:
-    env.VITE_CONTROL_CENTRE_URL || "https://control-centre-navy.vercel.app",
-};
-
-function joinUrl(base: string, path = "") {
-  const cleanBase = base.trim().replace(/\/+$/, "");
-  if (!cleanBase) return "";
-  if (!path) return cleanBase;
-  return `${cleanBase}${path.startsWith("/") || path.startsWith("#") ? path : `/${path}`}`;
-}
-
-const sections: ShortcutSection[] = [
-  {
-    title: "Core Systems",
-    description: "Daily operating systems and primary workspaces.",
-    cards: [
-      {
-        title: "Main CRM",
-        description: "Customer pipeline, applications, and account work.",
-        envKey: "VITE_MAIN_CRM_URL",
-        fallback: urls.mainCrm,
-        initials: "CRM",
-        tone: "blue",
-      },
-      {
-        title: "Marketing CRM",
-        description: "Campaigns, creative workflows, and publishing tools.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: urls.marketingCrm,
-        initials: "MKT",
-        tone: "teal",
-      },
-      {
-        title: "Work Documents Hub",
-        description: "Customer files, documents, templates, and storage.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: urls.workDocumentsHub,
-        initials: "DOC",
-        tone: "green",
-      },
-      {
-        title: "Image Suite",
-        description: "Image tools and visual asset preparation.",
-        envKey: "VITE_IMAGE_SUITE_URL",
-        fallback: urls.imageSuite,
-        initials: "IMG",
-        tone: "gold",
-      },
-    ],
-  },
-  {
-    title: "Marketing Tools",
-    description: "Current shortcuts from the live Marketing CRM navigation.",
-    cards: [
-      {
-        title: "Content Operations",
-        description: "Daily marketing targets, completion tracking, and automation status.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: urls.marketingCrm,
-        initials: "OPS",
-        tone: "blue",
-      },
-      {
-        title: "Marketing Dashboard",
-        description: "Marketing performance dashboard and operational overview.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/marketing-dashboard/"),
-        initials: "DASH",
-        tone: "teal",
-      },
-      {
-        title: "Website Analytics",
-        description: "Website traffic, visitor activity, and conversion analytics.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/website-analytics/"),
-        initials: "WEB",
-        tone: "green",
-      },
-      {
-        title: "Stock",
-        description: "Vehicle stock views and marketing stock actions.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/stock"),
-        initials: "STK",
-        tone: "blue",
-      },
-      {
-        title: "Customer Database",
-        description: "Marketing customer records, audiences, and contact activity.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/customer-database"),
-        initials: "CDB",
-        tone: "teal",
-      },
-      {
-        title: "Marketing Centre",
-        description: "Campaign planning, channel tools, and marketing controls.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/marketing-centre"),
-        initials: "MKT",
-        tone: "gold",
-      },
-      {
-        title: "Knowledge Hub",
-        description: "SEO knowledge articles, content coverage, and publishing.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/knowledge-hub"),
-        initials: "KH",
-        tone: "green",
-      },
-      {
-        title: "Content Factory",
-        description: "Create and manage reusable marketing content.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/content-factory"),
-        initials: "CF",
-        tone: "rose",
-      },
-      {
-        title: "AI Control Centre",
-        description: "AI system controls, health, and operational tooling.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/ai-control-centre/"),
-        initials: "AI",
-        tone: "blue",
-      },
-      {
-        title: "Knowledge Opportunities",
-        description: "Find content and knowledge gaps worth building next.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/ai-knowledge-opportunities"),
-        initials: "KOP",
-        tone: "teal",
-      },
-      {
-        title: "Suppression Centre",
-        description: "Manage suppressed contacts and marketing exclusions.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/suppression-centre/"),
-        initials: "SUP",
-        tone: "rose",
-      },
-      {
-        title: "Email Templates",
-        description: "Build and manage reusable marketing email templates.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/email-templates/"),
-        initials: "EML",
-        tone: "gold",
-      },
-      {
-        title: "Campaigns",
-        description: "Create, send, and monitor marketing campaigns.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/campaigns/"),
-        initials: "CMP",
-        tone: "green",
-      },
-      {
-        title: "DealerKit Stock Watch",
-        description: "Monitor DealerKit stock, feed health, and stock changes.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/vansco-stock-watch"),
-        initials: "DK",
-        tone: "blue",
-      },
-      {
-        title: "YouTube Generator",
-        description: "Create and manage YouTube vehicle video content.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/youtube-generator"),
-        initials: "YT",
-        tone: "rose",
-      },
-      {
-        title: "Daily Reels",
-        description: "Daily automated Reel production and publishing status.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/daily-reels/"),
-        initials: "REEL",
-        tone: "gold",
-      },
-      {
-        title: "Creative Library",
-        description: "Reusable creative, captions, and campaign assets.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/creative-library"),
-        initials: "LIB",
-        tone: "teal",
-      },
-    ],
-  },
-  {
-    title: "Posting",
-    description: "Current Marketing CRM publishing workflows by channel.",
-    cards: [
-      {
-        title: "Van Finance Facebook",
-        description: "Van Finance Facebook vehicle publishing workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/van-finance-facebook"),
-        initials: "VFF",
-        tone: "green",
-      },
-      {
-        title: "Rent2Buy Facebook",
-        description: "Rent2Buy Facebook vehicle publishing workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/rent2buy-facebook"),
-        initials: "R2B",
-        tone: "gold",
-      },
-      {
-        title: "Van Finance Marketplace",
-        description: "Van Finance Facebook Marketplace listing workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/van-finance-marketplace"),
-        initials: "VFM",
-        tone: "blue",
-      },
-      {
-        title: "Rent2Buy Marketplace",
-        description: "Rent2Buy Facebook Marketplace listing workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/rent2buy-marketplace"),
-        initials: "R2M",
-        tone: "rose",
-      },
-      {
-        title: "Van Finance Groups & Classifieds",
-        description: "Van Finance Facebook groups and classifieds workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/van-finance-groups"),
-        initials: "VFG",
-        tone: "teal",
-      },
-      {
-        title: "Rent2Buy Facebook Groups",
-        description: "Rent2Buy Facebook groups publishing workflow.",
-        envKey: "VITE_MARKETING_CRM_URL",
-        fallback: joinUrl(urls.marketingCrm, "/rent2buy-groups"),
-        initials: "R2G",
-        tone: "green",
-      },
-    ],
-  },
-  {
-    title: "Business Areas",
-    description: "Quick entry points by business stream.",
-    cards: [
-      {
-        title: "Van Finance",
-        description: "Finance applications and customer work.",
-        envKey: "VITE_MAIN_CRM_URL",
-        fallback: urls.mainCrm,
-        initials: "VF",
-        tone: "blue",
-      },
-      {
-        title: "Rent2Buy",
-        description: "Rent2Buy customers, cases, and handovers.",
-        envKey: "VITE_MAIN_CRM_URL",
-        fallback: urls.mainCrm,
-        initials: "R2B",
-        tone: "teal",
-      },
-    ],
-  },
-  {
-    title: "Files",
-    description: "Document areas inside Work Documents Hub.",
-    cards: [
-      {
-        title: "Work Documents Hub",
-        description: "Open the full document storage workspace.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: urls.workDocumentsHub,
-        initials: "DOC",
-        tone: "green",
-      },
-      {
-        title: "Rent2Buy Customer Files",
-        description: "Rent2Buy customer proof folders and uploads.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#rent2buy-customers"),
-        initials: "R2B",
-        tone: "green",
-      },
-      {
-        title: "Finance Customer Files",
-        description: "Finance customer proof folders and uploads.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#finance-customers"),
-        initials: "FIN",
-        tone: "blue",
-      },
-      {
-        title: "Rent2Buy Documents",
-        description: "Reusable Rent2Buy forms and general documents.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#rent2buy-documents"),
-        initials: "R2D",
-        tone: "gold",
-      },
-      {
-        title: "Finance Documents",
-        description: "Reusable Finance forms and general documents.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#finance-documents"),
-        initials: "FIND",
-        tone: "blue",
-      },
-      {
-        title: "Rent2Buy Email Templates",
-        description: "Rent2Buy Outlook .eml template files.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#rent2buy-email-templates"),
-        initials: "R2E",
-        tone: "teal",
-      },
-      {
-        title: "Finance Email Templates",
-        description: "Finance Outlook .eml template files.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#finance-email-templates"),
-        initials: "FEML",
-        tone: "gold",
-      },
-      {
-        title: "Miscellaneous Files",
-        description: "One-off reference files and admin folders.",
-        envKey: "VITE_WORK_DOCUMENTS_HUB_URL",
-        fallback: joinUrl(urls.workDocumentsHub, "#misc-files"),
-        initials: "MISC",
-        tone: "rose",
-      },
-    ],
-  },
-];
+const appFor = (card: Shortcut): AppKey | null =>
+  card.envKey === "VITE_MARKETING_CRM_URL" ? "marketing" : card.envKey === "VITE_MAIN_CRM_URL" ? "main" : null;
 
 function cardTemplate(card: Shortcut) {
   const url = card.fallback?.trim() ?? "";
-  const disabled = !url;
-  const status = disabled ? "Coming soon" : "Open";
-  const tag = card.envKey.replace("VITE_", "").replaceAll("_", " ");
-
-  if (disabled) {
-    return `
-      <article class="shortcut-card disabled" aria-disabled="true">
-        <div class="card-head">
-          <span class="app-mark ${card.tone}">${card.initials}</span>
-          <span class="status-pill">${status}</span>
-        </div>
-        <h3>${card.title}</h3>
-        <p>${card.description}</p>
-        <span class="env-label">${tag}</span>
-      </article>
-    `;
-  }
-
-  return `
-    <a class="shortcut-card" href="${url}">
-      <div class="card-head">
-        <span class="app-mark ${card.tone}">${card.initials}</span>
-        <span class="status-pill">${status}</span>
-      </div>
-      <h3>${card.title}</h3>
-      <p>${card.description}</p>
-      <span class="env-label">${tag}</span>
-    </a>
-  `;
+  const words = `
+    <span class="card__icon">${icon(card.icon)}</span>
+    <span class="card__words"><strong>${card.title}</strong><small>${card.description}</small></span>`;
+  if (!url) return `<div class="card is-off">${words}<em>Coming soon</em></div>`;
+  const app = appFor(card);
+  return app
+    ? `<a class="card" href="${url}" data-open="${app}">${words}</a>`
+    : `<a class="card" href="${url}" target="_blank" rel="noopener">${words}<span class="card__out">${icon("open")}</span></a>`;
 }
 
-function sectionTemplate(section: ShortcutSection) {
-  return `
-    <section class="suite-section">
-      <div class="section-heading">
-        <div>
-          <span>Control Centre</span>
-          <h2>${section.title}</h2>
-        </div>
-        <p>${section.description}</p>
-      </div>
-      <div class="shortcut-grid">
-        ${section.cards.map(cardTemplate).join("")}
-      </div>
-    </section>
-  `;
-}
+const sectionTemplate = (section: ShortcutSection) => `
+  <section class="group">
+    <h2>${section.title}</h2>
+    <div class="grid">${section.cards.map(cardTemplate).join("")}</div>
+  </section>`;
 
-document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-  <main class="control-shell">
-    <header class="hero">
-      <nav class="topbar" aria-label="Suite status">
-        <div class="brand">
-          <span class="brand-mark">CC</span>
-          <div>
-            <strong>Control Centre</strong>
-            <small>Business suite homepage</small>
-          </div>
-        </div>
-        <a class="home-link" href="${urls.controlCentre}">Control Centre</a>
-      </nav>
-      <div class="hero-copy">
-        <p>Van Finance Company</p>
-        <h1>Business Suite</h1>
-        <span>One clean front door for CRM, marketing, documents, files, and posting workflows.</span>
-      </div>
+const halfTemplate = (key: AppKey) => `
+  <section class="half" data-app="${key}" aria-label="${apps[key].name}">
+    <header class="half__bar">
+      <span class="half__name">${icon(apps[key].icon)}${apps[key].name}</span>
+      <button type="button" class="tool" data-do="reload" data-app="${key}" title="Start ${apps[key].name} again">${icon("refresh")}<span>Reload</span></button>
+      <a class="tool" href="${apps[key].url}" target="_blank" rel="noopener" title="Open ${apps[key].name} in its own tab">${icon("open")}<span>Own tab</span></a>
+      <button type="button" class="tool" data-do="full" data-app="${key}"></button>
     </header>
-    <div class="sections">
-      ${sections.map(sectionTemplate).join("")}
+    <div class="half__page"><p class="half__wait" role="status"><i></i>Opening ${apps[key].name}</p></div>
+  </section>`;
+
+const tab = (attrs: string, name: IconName, words: string) =>
+  `<button type="button" class="tab" ${attrs}>${icon(name)}<span>${words}</span></button>`;
+
+const root = document.querySelector<HTMLDivElement>("#app")!;
+root.innerHTML = `
+  <header class="bar">
+    <span class="brand"><i>${icon("grid")}</i><strong>Control Centre</strong></span>
+    <nav class="tabs" aria-label="View">
+      ${tab('data-screen="both"', "columns", "Both CRMs")}
+      ${keys.map((key) => tab(`data-phone="${key}"`, apps[key].icon, apps[key].name)).join("")}
+      ${tab('data-screen="shortcuts"', "grid", "Shortcuts")}
+    </nav>
+    <div class="arrange" role="group" aria-label="Arrange the two CRMs">
+      ${tab('data-do="alerts" hidden title="Let the Main CRM show an alert when someone starts an application"', "bell", "Turn on alerts")}
+      ${tab('data-layout="side"', "columns", "Side by side")}
+      ${tab('data-layout="stacked"', "stack", "One above the other")}
+      ${tab('data-do="swap"', "swap", "Swap over")}
     </div>
+  </header>
+  <main class="stage" id="both">
+    ${halfTemplate("marketing")}
+    <div class="divider" role="separator" tabindex="0" aria-label="Drag to change the size of each half" aria-valuemin="${SMALLEST}" aria-valuemax="${100 - SMALLEST}"><i></i></div>
+    ${halfTemplate("main")}
   </main>
-`;
+  <main class="home" id="shortcuts">
+    <div class="home__top"><h1>Shortcuts</h1><p>CRM pages open in their half of the screen. Everything else opens in a new tab.</p></div>
+    ${sections.map(sectionTemplate).join("")}
+  </main>`;
+
+const all = <T extends HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
+const half = (key: AppKey) => root.querySelector<HTMLElement>(`.half[data-app="${key}"]`)!;
+const divider = root.querySelector<HTMLElement>(".divider")!;
+const stage = root.querySelector<HTMLElement>(".stage")!;
+
+/* ------------------------------------------------------ Drawing the choices */
+
+function draw() {
+  root.dataset.screen = state.screen;
+  root.dataset.layout = state.layout;
+  root.dataset.first = state.first;
+  root.dataset.phone = state.phone;
+  root.dataset.full = state.full ?? "";
+  stage.style.setProperty("--size", String(state.size));
+  divider.setAttribute("aria-valuenow", String(Math.round(state.size)));
+  divider.setAttribute("aria-orientation", state.layout === "side" ? "vertical" : "horizontal");
+  for (const button of all<HTMLButtonElement>("[data-screen].tab")) press(button, button.dataset.screen === state.screen);
+  for (const button of all<HTMLButtonElement>("[data-layout].tab")) press(button, button.dataset.layout === state.layout);
+  for (const button of all<HTMLButtonElement>("[data-phone].tab")) press(button, state.screen === "both" && button.dataset.phone === state.phone);
+  for (const button of all<HTMLButtonElement>('[data-do="full"]')) {
+    const full = state.full === button.dataset.app;
+    button.innerHTML = `${icon(full ? "shrink" : "expand")}<span>${full ? "Show both" : "Full size"}</span>`;
+    button.title = full ? "Show both CRMs again" : `Give ${apps[button.dataset.app as AppKey].name} the whole screen`;
+  }
+  if (state.screen === "both") openBoth();
+}
+
+const press = (button: HTMLButtonElement, on: boolean) => button.setAttribute("aria-pressed", String(on));
+
+function change(next: Partial<typeof state>) {
+  Object.assign(state, next);
+  for (const name of ["screen", "layout", "first", "size", "phone"] as const) store.set(name, String(state[name]));
+  draw();
+}
+
+/* -------------------------------------------------------- Opening the CRMs */
+
+const frames = new Map<AppKey, HTMLIFrameElement>();
+
+function open(key: AppKey, url = apps[key].url) {
+  const old = frames.get(key);
+  // A page inside a page adds to the Back button's history if its address is changed, so a new one takes its place.
+  old?.remove();
+  const frame = document.createElement("iframe");
+  frame.title = apps[key].name;
+  frame.allow = "clipboard-read; clipboard-write; fullscreen; autoplay";
+  frame.src = url;
+  half(key).dataset.state = "opening";
+  frame.addEventListener("load", () => (half(key).dataset.state = "open"), { once: true });
+  half(key).querySelector(".half__page")!.append(frame);
+  frames.set(key, frame);
+  return frame;
+}
+
+// The CRMs share one small database, so they open one after the other instead of both at once.
+let started = false;
+function openBoth() {
+  if (started) return;
+  started = true;
+  const [now, next] = isPhone() && state.phone === "marketing" ? (["marketing", "main"] as const) : (["main", "marketing"] as const);
+  if (!frames.has(now)) open(now);
+  if (frames.has(next)) return;
+  let done = false;
+  const go = () => {
+    if (done || frames.has(next)) return;
+    done = true;
+    open(next);
+  };
+  frames.get(now)!.addEventListener("load", () => setTimeout(go, 1500), { once: true });
+  setTimeout(go, 8000);
+}
+
+const isPhone = () => matchMedia("(max-width: 760px)").matches;
+
+/* ----------------------------------------------------------------- Buttons */
+
+root.addEventListener("click", (event) => {
+  const target = event.target as HTMLElement;
+  const link = target.closest<HTMLAnchorElement>("a[data-open]");
+  if (link) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const key = link.dataset.open as AppKey;
+    // The plain "Main CRM" shortcut goes back to it as it was left. A shortcut to a page opens that page.
+    if (!frames.has(key) || link.getAttribute("href") !== apps[key].url) open(key, link.href);
+    change({ screen: "both", phone: key, full: state.full ? key : null });
+    return;
+  }
+  const button = target.closest<HTMLButtonElement>("button");
+  if (!button) return;
+  const { screen, layout, phone, app, do: action } = button.dataset;
+  const key = app as AppKey;
+  if (screen) change({ screen: screen as Screen });
+  if (layout) change({ layout: layout as Layout, full: null });
+  if (phone) change({ screen: "both", phone: phone as AppKey });
+  if (action === "swap") change({ first: state.first === "main" ? "marketing" : "main", size: 100 - state.size, full: null });
+  if (action === "full") change({ full: state.full === key ? null : key });
+  if (action === "reload") open(key);
+  if (action === "alerts") void Notification.requestPermission().then(offerAlerts);
+});
+
+// The browser only lets the CRMs show desktop alerts in here if they are allowed for the Control Centre itself.
+function offerAlerts() {
+  root.querySelector<HTMLButtonElement>('[data-do="alerts"]')!.hidden = !("Notification" in window) || Notification.permission !== "default";
+}
+
+/* ----------------------------------------------------- Dragging the divider */
+
+function sizeAt(event: PointerEvent) {
+  const box = stage.getBoundingClientRect();
+  return limit(state.layout === "side" ? ((event.clientX - box.left) / box.width) * 100 : ((event.clientY - box.top) / box.height) * 100);
+}
+
+divider.addEventListener("pointerdown", (event) => {
+  divider.setPointerCapture(event.pointerId);
+  root.classList.add("is-dragging");
+});
+divider.addEventListener("pointermove", (event) => {
+  if (!divider.hasPointerCapture(event.pointerId)) return;
+  state.size = sizeAt(event);
+  stage.style.setProperty("--size", String(state.size));
+});
+divider.addEventListener("lostpointercapture", () => {
+  root.classList.remove("is-dragging");
+  // Close to the middle means the middle.
+  change({ size: Math.abs(state.size - 50) < 1.5 ? 50 : state.size });
+});
+divider.addEventListener("dblclick", () => change({ size: 50 }));
+divider.addEventListener("keydown", (event) => {
+  const step = { ArrowLeft: -2, ArrowUp: -2, ArrowRight: 2, ArrowDown: 2 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  change({ size: limit(state.size + step) });
+});
+
+/* ------------------------- "Control Centre" pressed inside one of the CRMs */
+
+const trusted = new Set([location.origin, ...keys.map((key) => new URL(apps[key].url, location.href).origin)]);
+window.addEventListener("message", (event) => {
+  if (event.data?.type === HOME_MESSAGE && trusted.has(event.origin)) change({ screen: "shortcuts" });
+});
+
+function insideItself() {
+  if (window.parent === window) return false;
+  try {
+    return window.parent.location.origin === location.origin;
+  } catch {
+    return false;
+  }
+}
+
+if (insideItself()) {
+  // The link opened the Control Centre inside its own half: show the shortcuts out there and put that half back.
+  window.parent.postMessage({ type: HOME_MESSAGE }, location.origin);
+  root.replaceChildren();
+  history.back();
+} else {
+  offerAlerts();
+  draw();
+}
